@@ -14,12 +14,18 @@ export const globalErrorHandler = (
     });
   }
 
-  // 2. Nếu là lỗi kỹ thuật không mong muốn (Lỗi 500)
-  // Trong môi trường development nên log err.stack để dễ debug
+  // 2. Nếu là lỗi parse JSON từ body-parser
+  if (err.type === "entity.parse.failed" || (err instanceof SyntaxError && "body" in err)) {
+    return res.status(400).json({
+      error: "Định dạng JSON trong Body gửi lên không hợp lệ!",
+      message: err.message,
+    });
+  }
+
+  // 3. Nếu là lỗi kỹ thuật không mong muốn (Lỗi 500)
   console.error("ERROR:", err);
 
   res.status(500).json({
     error: "Something went wrong on our end!",
-    // message: err.message // Chỉ bật dòng này khi đang code (dev), tắt khi chạy thật (prod)
   });
 };
