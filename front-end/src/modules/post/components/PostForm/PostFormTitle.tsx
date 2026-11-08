@@ -1,10 +1,9 @@
 // modules/post/components/PostForm/PostFormTitle.tsx
 "use client";
 
-import { useFormContext } from "react-hook-form";
+import { useFormContext, Controller, Path, FieldValues } from "react-hook-form";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Path, FieldValues } from "react-hook-form";
 
 interface PostFormTitleProps<T extends FieldValues> {
   name: Path<T>;
@@ -20,11 +19,10 @@ export function PostFormTitle<T extends FieldValues>({
   disabled = false,
 }: PostFormTitleProps<T>) {
   const {
-    register,
+    control,
     formState: { errors },
   } = useFormContext<T>();
 
-  // Lấy error message dựa trên name (hỗ trợ cả nested object nếu có)
   const error = errors[name]?.message as string | undefined;
 
   return (
@@ -32,12 +30,20 @@ export function PostFormTitle<T extends FieldValues>({
       <FieldLabel htmlFor={name as string} className="font-bold text-md">
         {label}
       </FieldLabel>
-      <Input
-        id={name as string}
-        {...register(name)}
-        disabled={disabled}
-        placeholder={placeholder}
-        className={`border h-11 rounded-sm ${error ? "border-red-500" : ""}`}
+      <Controller
+        name={name}
+        control={control}
+        render={({ field }) => (
+          <Input
+            {...field}
+            id={name as string}
+            value={field.value || ""}
+            disabled={disabled}
+            placeholder={placeholder}
+            autoComplete="off"
+            className={`border h-11 rounded-sm ${error ? "border-red-500" : ""}`}
+          />
+        )}
       />
       {error && <FieldError>{error}</FieldError>}
     </Field>

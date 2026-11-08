@@ -50,43 +50,43 @@ export function Header() {
 
           {/* Cụm Actions */}
           <div className="flex items-center space-x-1 md:space-x-3">
+            {/* NHÓM DÙNG CHUNG: Luôn hiển thị (Dù đăng nhập hay chưa) */}
+            <div className="flex items-center space-x-1 md:space-x-3 text-gray-500">
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                asChild
+                title="Về chúng tôi"
+              >
+                <Link href="/about">
+                  <Info className="h-5 w-5" />
+                </Link>
+              </Button>
+
+              <Button variant="ghost" size="icon-lg" title="Trợ giúp">
+                <HelpCircle className="h-5 w-5" />
+              </Button>
+            </div>
+
+            {/* NHÓM ĐIỀU KIỆN: Thay đổi theo trạng thái auth */}
             {isAuthenticated && user ? (
-              <div className="flex items-center space-x-1 md:space-x-3 text-gray-500">
-                {/* Help: Style giữ nguyên xi */}
-                <Button
-                  variant="ghost"
-                  size="icon-lg"
-                  asChild
-                  title="Về chúng tôi"
-                >
-                  <Link href="/about">
-                    {/* Tăng size icon lên 20 (w-5 h-5) */}
-                    <Info />
-                  </Link>
-                </Button>
-
-                {/* Nút Trợ giúp (HelpCircle) - Đã đồng bộ h-10 w-10 */}
-                <Button variant="ghost" size="icon-lg" title="Trợ giúp">
-                  {/* Tăng size icon lên h-5 w-5 để khớp với Info */}
-                  <HelpCircle />
-                </Button>
-
-                {/* Notification: Dùng bản Module NotiDropdown đã có */}
+              <div className="flex items-center space-x-1 md:space-x-3">
+                {/* Notification: Chỉ hiện khi đã đăng nhập */}
                 <NotificationDropdown />
 
-                {/* User Avatar Dropdown: CHỈ HIỆN KHI KHÔNG PHẢI DESKTOP */}
+                {/* User Avatar Dropdown: Chỉ hiện khi đã đăng nhập và trên Mobile */}
                 <div className="lg:hidden flex items-center">
                   <UserHeaderAvatar />
                 </div>
               </div>
             ) : (
               <div className="flex items-center justify-end">
-                {/* Nút Đăng nhập: Luôn hiển thị */}
+                {/* Nút Đăng nhập: Chỉ hiện khi chưa đăng nhập */}
                 <Button variant="ghost" size="sm" asChild className="flex">
                   <Link href="/auth/login">Đăng nhập</Link>
                 </Button>
 
-                {/* Nút Đăng ký: Ẩn trên mobile (dưới 640px), hiện từ 'sm' trở lên */}
+                {/* Nút Đăng ký: Chỉ hiện khi chưa đăng nhập */}
                 <Button
                   size="sm"
                   asChild

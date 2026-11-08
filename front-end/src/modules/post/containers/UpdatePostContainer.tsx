@@ -47,7 +47,7 @@ export function UpdatePostContainer() {
 
   const topicTags = useMemo(
     () => getTagsByTopicId(selectedTopicId),
-    [selectedTopicId, getTagsByTopicId]
+    [selectedTopicId, getTagsByTopicId],
   );
 
   // LOG 1: Theo dõi trạng thái Tags trong Form mỗi khi thay đổi
@@ -77,7 +77,7 @@ export function UpdatePostContainer() {
       console.log(">>> [CLEANED INITIAL TAGS]:", initialTags);
 
       const dataToReset: UpdatePostInput = {
-        title: post.title || "",
+        title: post.title,
         content: post.content || "",
         topicId: normalizedTopicId,
         is_resolved: post.is_resolved || false,

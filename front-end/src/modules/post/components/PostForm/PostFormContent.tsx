@@ -6,7 +6,7 @@ import { TopicSelector } from "@/modules/topic/components/TopicSelector";
 import MultiAutocomplete from "@/components/shared/MultiAutoComplete";
 import { ITag, Tag } from "@/modules/tag/types";
 import { ITopic } from "@/modules/topic/types";
-import { CreatePostInput } from "../../schemas/postSchema";
+import { CreatePostInput, UpdatePostInput } from "../../schemas/postSchema";
 
 // Import các component tái sử dụng
 import { PostFormTitle } from "./PostFormTitle";
@@ -32,7 +32,8 @@ export function PostFormContent({
     control,
     setValue,
     formState: { isDirty },
-  } = useFormContext<CreatePostInput>();
+    watch,
+  } = useFormContext();
 
   const handleTopicChange = () => {
     // CHỈ xóa tags nếu người dùng thực sự thao tác (form đã bẩn)
@@ -54,7 +55,7 @@ export function PostFormContent({
       />
 
       {/* 2. Tiêu đề - Truyền props để tái sử dụng */}
-      <PostFormTitle<CreatePostInput>
+      <PostFormTitle
         name="title"
         label="Tiêu đề bài viết"
         placeholder={isLoading ? "Đang tải..." : "Mô tả vấn đề của bạn..."}
