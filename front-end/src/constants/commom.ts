@@ -1,3 +1,6 @@
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+
 export const COMMON = {
   PAGE_DES: "Diễn đàn kết nối sinh viên CNTT",
   SEARCH_PLACEHOLDER: "Tìm kiếm bài viết, chủ đề, thành viên...",

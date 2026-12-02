@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { Header } from "@/components/layout/Header";
 import { MainContainer } from "@/components/layout/MainContainer";
 import { MainFooter } from "@/components/layout/MainFooter";
@@ -12,11 +13,15 @@ export default function MainLayout({
   return (
     <SidebarProvider>
       <div className="flex flex-col min-h-screen w-full">
-        <Header />
+        <Suspense>
+          <Header />
+        </Suspense>
 
         {/* SỬA: Đảm bảo container này chiếm trọn không gian và không có padding thừa */}
         <div className="flex-1 flex flex-col relative w-full h-full">
-          <MainContainer>{children}</MainContainer>
+          <MainContainer>
+            <Suspense>{children}</Suspense>
+          </MainContainer>
         </div>
 
         {/* <footer className="border-t-4 border-blue-600 bg-slate-900 py-8 text-slate-400 z-30 relative shrink-0">

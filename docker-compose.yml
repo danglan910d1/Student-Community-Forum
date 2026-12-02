@@ -1,9 +1,38 @@
 # ========================================================
 # DOCKER COMPOSE ORCHESTRATION - STUDENT COMMUNITY FORUM
-# Gồm 3 services: Redis, Backend (Node.js/TS), Frontend (Next.js/React)
+# Gồm 4 services: MongoDB (chỉ cho dev), Redis, Backend, Frontend
 # ========================================================
 
 services:
+  # ------------------------------------------------------
+  # 0. SERVICE MONGODB (chỉ chạy khi COMPOSE_PROFILES=dev)
+  # Phải là replica set vì chức năng duyệt bài dùng transaction.
+  # Không có mật khẩu nên chỉ mở cổng trên máy này, không dùng cho production.
+  # ------------------------------------------------------
+  mongo:
+    image: mongo:7
+    container_name: forum_mongo
+    profiles: ["dev"]
+    restart: unless-stopped
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - forum_network
+    healthcheck:
+      # Lần chạy đầu sẽ khởi tạo replica set, chỉ báo healthy khi đã ghi được dữ liệu
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }; if (!db.hello().isWritablePrimary) quit(1)"
+      interval: 5s
+      timeout: 10s
+      retries: 12
+
   # ------------------------------------------------------
   # 1. SERVICE REDIS (Cache, Rate Limit, Blacklist Token, OTP)
   # ------------------------------------------------------
@@ -13,7 +42,7 @@ services:
     restart: unless-stopped
     command: redis-server --appendonly yes
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     networks:
@@ -40,20 +69,22 @@ services:
     environment:
       - PORT=5000
       - NODE_ENV=${NODE_ENV:-development}
-      # Kết nối MongoDB Atlas từ file .env
-      - MONGO_URI=${MONGO_URI}
+      - MONGO_URI=${MONGO_URI:?Hãy đặt MONGO_URI trong file .env}
       # Tên host 'redis' tự động phân giải qua Docker network nội bộ
       - REDIS_URL=redis://redis:6379
-      - JWT_SECRET=${JWT_SECRET:-dhdnteamdevs_db_user}
-      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@gmail.com}
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-Password123@}
-      - ADMIN_NAME=${ADMIN_NAME:-Administrator}
+      - JWT_SECRET=${JWT_SECRET:?Hãy đặt JWT_SECRET trong file .env}
+      - ADMIN_EMAIL=${ADMIN_EMAIL}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - ADMIN_NAME=${ADMIN_NAME}
       - CLOUDINARY_NAME=${CLOUDINARY_NAME}
       - CLOUDINARY_KEY=${CLOUDINARY_KEY}
       - CLOUDINARY_SECRET=${CLOUDINARY_SECRET}
     depends_on:
       redis:
         condition: service_healthy
+      mongo:
+        condition: service_healthy
+        required: false # Không chạy mongo khi dùng Atlas
     networks:
       - forum_network
 
@@ -67,7 +98,7 @@ services:
       # Đổi thành 'production' nếu muốn chạy bản build (next start)
       target: ${BUILD_TARGET:-development}
       args:
-        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:5000}
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:5000/api}
     container_name: forum_frontend
     restart: unless-stopped
     ports:
@@ -75,7 +106,7 @@ services:
     environment:
       - PORT=3000
       - NODE_ENV=${NODE_ENV:-development}
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:5000}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:5000/api}
     depends_on:
       backend:
         condition: service_started
@@ -86,6 +117,8 @@ services:
 # VOLUMES & NETWORKS CHUNG
 # --------------------------------------------------------
 volumes:
+  mongo_data:
+    driver: local
   redis_data:
     driver: local
 
