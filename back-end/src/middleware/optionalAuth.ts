@@ -3,8 +3,7 @@ import jwt from "jsonwebtoken";
 import { AuthenticatedRequest } from "../types/express";
 import { isTokenRevoked } from "../services/common/redis";
 import { asyncHandler } from "../utils/asyncHandler";
-
-const JWT_SECRET = process.env.JWT_SECRET || "secret";
+import { JWT_SECRET } from "../utils/jwt";
 
 interface JwtPayload {
   id: string;

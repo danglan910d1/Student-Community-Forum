@@ -14,14 +14,14 @@ COPY package*.json ./
 # 2. Development Stage: Dùng cho dev hot-reload (npm run dev)
 FROM base AS development
 ENV NODE_ENV=development
-RUN npm install
+RUN npm ci
 COPY . .
 EXPOSE 3000
 CMD ["npm", "run", "dev"]
 
 # 3. Builder Stage: Build Next.js production
 FROM base AS builder
-RUN npm install
+RUN npm ci
 COPY . .
 # Nhận biến môi trường build-time nếu cần
 ARG NEXT_PUBLIC_API_URL
@@ -35,7 +35,7 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY package*.json ./
-RUN npm install --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev && npm cache clean --force
 
 # Copy bundle Next.js và static assets
 COPY --from=builder /app/.next ./.next

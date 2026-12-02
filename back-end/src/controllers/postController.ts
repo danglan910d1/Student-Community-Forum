@@ -101,7 +101,7 @@ export const getPosts = asyncHandler(async (req: Request, res: Response) => {
   // 4. Cộng dồn view từ Redis (Giữ nguyên logic của bạn)
   if (posts.length > 0) {
     const redisKeys = posts.map((p: any) => `views:${p.postId}`);
-    const pendingViews = await redisClient.mGet(redisKeys);
+    const pendingViews = await redisClient.mGet(redisKeys).catch(() => []); // Mất Redis: dùng số view trong DB
     posts.forEach((post: any, index: number) => {
       const extraView = pendingViews[index];
       if (extraView) post.views_count += parseInt(extraView, 10);
@@ -177,7 +177,7 @@ export const getPostById = asyncHandler(
       );
 
     // 3. Cộng dồn view từ Redis (Real-time)
-    const pendingViews = await redisClient.get(`views:${id}`);
+    const pendingViews = await redisClient.get(`views:${id}`).catch(() => null); // Mất Redis: dùng số view trong DB
     if (pendingViews) {
       post.views_count += parseInt(pendingViews, 10);
     }

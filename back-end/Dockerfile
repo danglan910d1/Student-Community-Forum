@@ -9,19 +9,20 @@ WORKDIR /app
 # Cài đặt công cụ build cần thiết cho bcrypt native (nếu có)
 RUN apk add --no-cache python3 make g++
 
-COPY package*.json ./
+# .npmrc chứa legacy-peer-deps, npm cần file này khi cài đặt
+COPY package*.json .npmrc ./
 
 # 2. Development Stage: Dùng cho dev hot-reload (npm run dev)
 FROM base AS development
 ENV NODE_ENV=development
-RUN npm install
+RUN npm ci
 COPY . .
 EXPOSE 5000
 CMD ["npm", "run", "dev"]
 
 # 3. Builder Stage: Biên dịch TypeScript sang JavaScript
 FROM base AS builder
-RUN npm install
+RUN npm ci
 COPY . .
 RUN npm run build
 
@@ -30,9 +31,9 @@ FROM node:20-alpine AS production
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY package*.json ./
+COPY package*.json .npmrc ./
 # Chỉ cài dependencies phục vụ runtime (bỏ qua devDependencies)
-RUN npm install --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev && npm cache clean --force
 
 # Copy thư mục dist đã biên dịch từ builder
 COPY --from=builder /app/dist ./dist

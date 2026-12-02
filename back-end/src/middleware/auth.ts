@@ -9,9 +9,7 @@ import jwt from "jsonwebtoken"; // Thư viện đã có định nghĩa kiểu (@
 import { AuthenticatedRequest } from "../types/express";
 import { isTokenRevoked } from "../services/common/redis";
 import { asyncHandler } from "../utils/asyncHandler";
-
-// Lấy secret key từ biến môi trường hoặc dùng giá trị mặc định
-const JWT_SECRET = process.env.JWT_SECRET || "secret";
+import { JWT_SECRET } from "../utils/jwt";
 
 // Định nghĩa kiểu payload JWT (Phải khớp với generateToken - hàm mã hoá)
 interface JwtPayload {
