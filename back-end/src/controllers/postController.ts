@@ -371,7 +371,8 @@ export const adminApprovePostController = asyncHandler(
     res: Response
   ) => {
     const { id } = req.params;
-    const { pendingTagActions, newPostStatus, keepTagIds, reason } = req.body;
+    // pendingTagActions mặc định [] để bài không có tag chờ duyệt vẫn duyệt được
+    const { pendingTagActions = [], newPostStatus, keepTagIds, reason } = req.body;
     const requestId = req.headers["x-request-id"] as string;
 
     // 1. Gọi Service xử lý logic nghiệp vụ (Tags, Status, DB Transaction)

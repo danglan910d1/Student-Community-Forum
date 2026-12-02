@@ -24,6 +24,8 @@ import {
 import { AppError } from "../utils/appError";
 import User from "../models/User";
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /** * POST /api/auth/register */
 export const register = asyncHandler(
   async (req: Request<{}, {}, RegisterBody>, res: Response) => {
@@ -32,6 +34,8 @@ export const register = asyncHandler(
 
     if (!name || !email || !password)
       throw new AppError(400, "Please enter all fields.");
+    if (!EMAIL_REGEX.test(email.trim()))
+      throw new AppError(400, "Email không đúng định dạng.");
     if (password.length < MIN_PASSWORD_LENGTH) {
       throw new AppError(
         400,
@@ -103,6 +107,11 @@ export const resetPassword = asyncHandler(
 
     if (!email || !otpCode || !newPassword)
       throw new AppError(400, "Email, OTP và mật khẩu mới là bắt buộc.");
+    if (newPassword.length < MIN_PASSWORD_LENGTH)
+      throw new AppError(
+        400,
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`,
+      );
 
     // Tìm user bằng email
 

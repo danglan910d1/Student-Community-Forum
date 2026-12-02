@@ -31,7 +31,8 @@ export interface UpdateProfileBody
 
 // 3. Dùng cho PUT /password
 export interface UpdatePasswordBody {
-  oldPassword: string;
+  oldPassword?: string;
+  currentPassword?: string; // Tên trường app Android gửi lên PUT /users/me/password
   newPassword: string;
 }
 

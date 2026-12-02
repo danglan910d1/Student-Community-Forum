@@ -1,6 +1,7 @@
 import { Types, startSession } from "mongoose";
 import Post, { IPost } from "../../models/Post";
 import Tag, { ITag } from "../../models/Tag";
+import { AppError } from "../../utils/appError";
 
 export type TagApprovalAction =
   | "approve_and_add_topic" // Duyệt Tag vào Topic VÀ gắn vào bài viết
@@ -42,8 +43,9 @@ export const adminApprovePost = async (
 
   try {
     const post = await Post.findById(postId).session(session);
-    if (!post) throw new Error("Post not found.");
-    if (!post.topicId) throw new Error("Post does not have a valid Topic ID.");
+    if (!post) throw new AppError(404, "Post not found.");
+    if (!post.topicId)
+      throw new AppError(400, "Post does not have a valid Topic ID.");
 
     // 1. Lấy thông tin các Tag đang nằm trong danh sách chờ (pending_tags)
     const tagsToProcess = await Tag.find({

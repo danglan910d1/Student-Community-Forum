@@ -11,6 +11,7 @@ import postRoutes from "./routes/postRoutes";
 import commentRoutes from "./routes/commentRoutes";
 import likeRoutes from "./routes/likeRoutes";
 import notificationRoutes from "./routes/notificationRoutes";
+import systemRoutes from "./routes/systemRoutes";
 import { globalErrorHandler } from "./middleware/error";
 import { initSyncStatsJob } from "./core/scheduler";
 
@@ -36,6 +37,7 @@ app.use("/api/posts", postRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/likes", likeRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api", systemRoutes); // /health, /stats/dashboard, /upload
 
 // --- 3. GLOBAL ERROR HANDLER ---
 // Bắt các lỗi được ném ra từ asyncHandler (ví dụ: lỗi DB, lỗi Logic)

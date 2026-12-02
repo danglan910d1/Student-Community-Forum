@@ -132,7 +132,8 @@ export const updatePassword = asyncHandler(
     req: AuthenticatedRequest<{}, {}, UpdatePasswordBody>,
     res: Response,
   ) => {
-    const { oldPassword, newPassword } = req.body;
+    const { newPassword } = req.body;
+    const oldPassword = req.body.oldPassword ?? req.body.currentPassword;
     const requestId = req.headers["x-request-id"] as string;
     if (!oldPassword?.trim() || !newPassword?.trim())
       throw new AppError(400, "Both passwords are required.");
@@ -239,10 +240,18 @@ export const updateUserStatus = asyncHandler(
       );
     }
 
+    // Chỉ cho phép đổi status/role: không để body ghi đè password, email...
+    const { status, role } = req.body;
+    const changes: UpdateUserStatusBody = {};
+    if (status !== undefined) changes.status = status;
+    if (role !== undefined) changes.role = role;
+    if (Object.keys(changes).length === 0)
+      throw new AppError(400, "Chỉ được cập nhật status hoặc role.");
+
     const updated = await User.findByIdAndUpdate(
       req.params.id,
-      { $set: req.body },
-      { new: true },
+      { $set: changes },
+      { new: true, runValidators: true },
     );
     if (!updated) throw new AppError(404, "User not found.");
 

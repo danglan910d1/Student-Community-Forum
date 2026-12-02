@@ -134,6 +134,14 @@ export const createComment = asyncHandler(
 
     const userId = req.userId!;
 
+    // Chỉ cho bình luận vào bài tồn tại, đã duyệt và chưa bị xóa
+    const postExists = await Post.exists({
+      _id: postId,
+      status: "approved",
+      is_deleted: { $ne: true },
+    });
+    if (!postExists) throw new AppError(404, "Post not found.");
+
     // 1. Lưu DB - Sử dụng lean() hoặc save() để đảm bảo object được tạo
     const newCommentDoc = new Comment({
       userId: new Types.ObjectId(userId),

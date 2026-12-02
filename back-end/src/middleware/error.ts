@@ -22,7 +22,16 @@ export const globalErrorHandler = (
     });
   }
 
-  // 3. Nếu là lỗi kỹ thuật không mong muốn (Lỗi 500)
+  // 3. Dữ liệu client gửi sai: ID không đúng định dạng ObjectId (CastError/BSONError)
+  //    hoặc vi phạm ràng buộc Schema (ValidationError) -> 400 thay vì 500
+  if (err.name === "CastError" || err.name === "BSONError") {
+    return res.status(400).json({ error: "ID không hợp lệ." });
+  }
+  if (err.name === "ValidationError") {
+    return res.status(400).json({ error: err.message });
+  }
+
+  // 4. Nếu là lỗi kỹ thuật không mong muốn (Lỗi 500)
   console.error("ERROR:", err);
 
   res.status(500).json({
