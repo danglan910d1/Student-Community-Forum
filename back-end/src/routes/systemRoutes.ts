@@ -3,8 +3,7 @@ import { Router } from "express";
 import * as systemCtrl from "../controllers/systemController";
 import { authMiddleware } from "../middleware/auth";
 import { adminMiddleware } from "../middleware/admin";
-import { generalLimiter, sensitiveLimiter } from "../middleware/ratelimit";
-import { multerErrorHandler, uploadSingleImage } from "../middleware/multer";
+import { generalLimiter } from "../middleware/ratelimit";
 
 const router = Router();
 
@@ -18,15 +17,6 @@ router.get(
   adminMiddleware,
   generalLimiter,
   systemCtrl.getDashboardStats,
-);
-
-// POST /api/upload - Upload ảnh (Android/Web), multipart field "image"
-router.post(
-  "/upload",
-  authMiddleware,
-  sensitiveLimiter,
-  multerErrorHandler(uploadSingleImage),
-  systemCtrl.uploadImage,
 );
 
 export default router;

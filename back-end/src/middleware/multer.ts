@@ -188,13 +188,6 @@ export const uploadMultipleFiles = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 5 },
 }).array("files", 5);
 
-// Một ảnh (field "image") cho POST /api/upload - dùng chung kho "posts"
-export const uploadSingleImage = multer({
-  storage: postStorage,
-  fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 },
-}).single("image");
-
 // 5. Middleware xử lý lỗi
 export const multerErrorHandler =
   (uploadFunction: any) =>

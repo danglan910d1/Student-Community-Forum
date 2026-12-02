@@ -37,7 +37,7 @@ app.use("/api/posts", postRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/likes", likeRoutes);
 app.use("/api/notifications", notificationRoutes);
-app.use("/api", systemRoutes); // /health, /stats/dashboard, /upload
+app.use("/api", systemRoutes); // /health, /stats/dashboard
 
 // --- 3. GLOBAL ERROR HANDLER ---
 // Bắt các lỗi được ném ra từ asyncHandler (ví dụ: lỗi DB, lỗi Logic)

@@ -1,6 +1,7 @@
 # Hướng dẫn chạy bộ kiểm thử toàn bộ API – Student Community Forum
 
-Bộ test gồm 172 request, phủ đủ 51 endpoint của back-end và 4 API có trong file thiết kế nhưng chưa được cài đặt.
+Bộ test gồm 170 request, phủ đủ 51 endpoint của back-end và 2 API có trong file thiết kế nhưng chưa được cài đặt.
+Bộ test chỉ kiểm thử API phục vụ website; hai endpoint dành cho app mobile (`PUT /users/me/password`, `POST /upload`) nằm ngoài phạm vi.
 Test chạy trên một bộ Docker riêng (MongoDB + Redis + back-end ở cổng **5055**), **không đụng vào database thật**.
 
 | File | Dùng để |
@@ -43,9 +44,9 @@ Script chạy 2 lượt: lượt 1 (chuẩn bị dữ liệu + xác thực), sau
 
 **Xem kết quả:** mở `reports\pass1.html` và `reports\pass2.html` bằng trình duyệt.
 Kết quả:
-- Code nhánh main (commit 85f719f), trước khi sửa: **216 assertion, 23 không đạt ở 21 request**
-  (`A05 R04 R10 U05 U11 U14 U20 P06 P07 P19 P21 C05 C06 C07 N10 X01 X02 X03 D02 D08 D09`).
-- Sau khi sửa back-end (mục "Đã sửa" bên dưới): **216 assertion, 214 đạt**. Chỉ còn U05 (tải ảnh đại diện)
+- Code nhánh main (commit 85f719f), trước khi sửa: **213 assertion, 20 không đạt ở 19 request**
+  (`A05 R04 R10 U05 U14 U20 P06 P07 P19 P21 C05 C06 C07 N10 X02 X03 D02 D08 D09`).
+- Sau khi sửa back-end (mục "Đã sửa" bên dưới): **213 assertion, 211 đạt**. Chỉ còn U05 (tải ảnh đại diện)
   không đạt vì môi trường test chưa có key Cloudinary, xem Bước 3.
 
 Chạy lại bao nhiêu lần cũng được: script tự xóa bộ đếm rate limit và OTP cũ trong Redis test trước mỗi lần chạy.
@@ -75,9 +76,6 @@ U05 đang lỗi `cloud_name is disabled` vì môi trường test chưa có key C
 4. Chạy lại Bước 1. Khi setup, phải thấy dòng `cloudinary.env found - image upload will be tested`.
 5. U05 sẽ đạt. Ảnh test 16×16 được tải lên thư mục `avatars` trong tài khoản Cloudinary của bạn, có thể xóa sau.
 
-Khi có Cloudinary, X01 (`POST /upload`, field `image`) cũng tải ảnh thật lên thư mục `posts` và trả `201 {url}`.
-Chưa có Cloudinary thì X01 trả 500 `cloud_name is disabled` (test X01 chỉ kiểm tra route tồn tại nên vẫn đạt).
-
 ---
 
 ## Bước 4 (tùy chọn) – Chạy bằng app Postman để chụp ảnh minh chứng
@@ -104,12 +102,10 @@ Chưa có Cloudinary thì X01 trả 500 `cloud_name is disabled` (test X01 chỉ
 
 ## Đã sửa trong back-end (theo kết quả test)
 
-### a) 4 API còn thiếu – đã thêm
+### a) 2 API còn thiếu – đã thêm
 
 | Test | API | Trước | Sau khi sửa |
 |---|---|---|---|
-| U11 | `PUT /users/me/password` (BUG_01) | 404 | Route alias trỏ về `updatePassword`, nhận cả `currentPassword` (Android) lẫn `oldPassword` (Web) |
-| X01 | `POST /upload` (BUG_02) | 404 | `routes/systemRoutes.ts`: 1 ảnh, field `image`, Cloudinary thư mục `posts`, trả `201 {url}` |
 | X02 | `GET /health` (BUG_18) | 404 | `200 {status, mongo, redis, uptime}`; trả 503 nếu MongoDB hoặc Redis mất kết nối |
 | X03 | `GET /stats/dashboard` (BUG_18) | 404 | Chỉ admin: số bài chờ duyệt/đã duyệt, tổng user, user mới 7 ngày, bình luận, lượt thích |
 
@@ -134,7 +130,7 @@ Chưa có Cloudinary thì X01 trả 500 `cloud_name is disabled` (test X01 chỉ
 - API-13: ghim bài phải gửi `{"is_sticky": true}`, không gửi body thì bài không được ghim.
 - API-01: mật khẩu tối thiểu **8** ký tự, không phải 6.
 - API-07, API-16: tạo bài và bình luận trả **201**, không phải 200.
-- Vòng 3/Vòng 4: ghi BUG_01, BUG_02 "đã sửa, Pass 100%" nhưng code nhánh main chưa có hai route này (đã thêm ở nhánh `claude/api-testing-report-acca7d`); nhiều assertion chấp nhận "200 hoặc 401/404" nên luôn Pass.
+- Vòng 3/Vòng 4: ghi BUG_01, BUG_02 "đã sửa, Pass 100%" nhưng code không có hai route này (hai route chỉ dành cho app mobile, nằm ngoài phạm vi); nhiều assertion chấp nhận "200 hoặc 401/404" nên luôn Pass.
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Student Forum – Full API Test (51 endpoint + 4 API thiếu)",
-    "description": "Kiểm thử toàn bộ 51 endpoint của back-end và 4 endpoint có trong file thiết kế nhưng chưa được cài đặt. Chạy theo thứ tự thư mục. Sau thư mục 01 cần điền OTP_D, OTP_E (mã OTP in ở console back-end).",
+    "name": "Student Forum – Full API Test (51 endpoint + 2 API thiếu)",
+    "description": "Kiểm thử toàn bộ 51 endpoint của back-end và 2 endpoint có trong file thiết kế nhưng chưa được cài đặt. Chạy theo thứ tự thư mục. Sau thư mục 01 cần điền OTP_D, OTP_E (mã OTP in ở console back-end).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -1708,44 +1708,6 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"oldPassword\": \"{{newPassword}}\",\n  \"newPassword\": \"{{userPassword}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "U11 - Đổi mật khẩu kiểu Android PUT /users/me/password [BUG_01]",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Endpoint tồn tại (không 404)\", function () { pm.expect(pm.response.code).to.not.eql(404); });",
-                  "pm.test(\"Mã trạng thái 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{TOKEN_A}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users/me/password",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"currentPassword\": \"{{userPassword}}\",\n  \"newPassword\": \"{{userPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4996,40 +4958,6 @@
       "name": "10. API có trong thiết kế nhưng chưa có ở back-end",
       "description": "",
       "item": [
-        {
-          "name": "X01 - POST /upload [BUG_02]",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Endpoint tồn tại (không 404)\", function () { pm.expect(pm.response.code).to.not.eql(404); });"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{TOKEN_A}}"
-              }
-            ],
-            "url": "{{baseUrl}}/upload",
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "image",
-                  "type": "file",
-                  "src": "fixtures/avatar.png"
-                }
-              ]
-            }
-          }
-        },
         {
           "name": "X02 - GET /health [BUG_18]",
           "event": [

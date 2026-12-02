@@ -35,15 +35,6 @@ router.put(
   userCtrl.updatePassword,
 );
 
-// PUT /api/users/me/password - Alias cho app Android (body: currentPassword, newPassword)
-router.put(
-  "/me/password",
-  authMiddleware,
-  sensitiveLimiter,
-  preventDuplicateRequest,
-  userCtrl.updatePassword,
-);
-
 // DELETE /api/users/me - Tự xóa tài khoản cá nhân
 router.delete(
   "/me",

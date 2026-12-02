@@ -157,9 +157,6 @@ users = folder("03. Người dùng (Users)", [
     login("U09 - Đăng nhập bằng mật khẩu mới", "{{emailA}}", "{{newPassword}}", [status(200)]),
     req("U10 - Đổi lại mật khẩu cũ", "PUT", "/users/password", tok="TOKEN_A",
         body={"oldPassword": "{{newPassword}}", "newPassword": "{{userPassword}}"}, tests=[status(200)]),
-    req("U11 - Đổi mật khẩu kiểu Android PUT /users/me/password [BUG_01]", "PUT", "/users/me/password", tok="TOKEN_A",
-        body={"currentPassword": "{{userPassword}}", "newPassword": "{{userPassword}}"},
-        tests=[t("Endpoint tồn tại (không 404)", "pm.expect(pm.response.code).to.not.eql(404);"), status(200)]),
     req("U12 - Danh sách thành viên công khai", "GET", "/users?page=1&limit=10",
         tests=[status(200), t("Có mảng users", "pm.expect(pm.response.json().users).to.be.an('array');"), no_email]),
     req("U13 - Hồ sơ công khai user B", "GET", "/users/{{ID_B}}", tests=[status(200), no_email]),
@@ -351,9 +348,6 @@ tags = folder("09. Thẻ (Tags)", [
 
 # ---------------------------------------------------------------- 10 Missing endpoints from the design file
 missing = folder("10. API có trong thiết kế nhưng chưa có ở back-end", [
-    req("X01 - POST /upload [BUG_02]", "POST", "/upload", tok="TOKEN_A",
-        form=[{"key": "image", "type": "file", "src": "fixtures/avatar.png"}],
-        tests=[t("Endpoint tồn tại (không 404)", "pm.expect(pm.response.code).to.not.eql(404);")]),
     req("X02 - GET /health [BUG_18]", "GET", "/health", tests=[status(200)]),
     req("X03 - GET /stats/dashboard [BUG_18]", "GET", "/stats/dashboard", tok="ADMIN_TOKEN", tests=[status(200)]),
 ])
@@ -374,8 +368,8 @@ destructive = folder("11. Người dùng – thao tác xóa/khóa (chạy cuối
 
 collection = {
     "info": {
-        "name": "Student Forum – Full API Test (51 endpoint + 4 API thiếu)",
-        "description": "Kiểm thử toàn bộ 51 endpoint của back-end và 4 endpoint có trong file thiết kế nhưng chưa được cài đặt. "
+        "name": "Student Forum – Full API Test (51 endpoint + 2 API thiếu)",
+        "description": "Kiểm thử toàn bộ 51 endpoint của back-end và 2 endpoint có trong file thiết kế nhưng chưa được cài đặt. "
                        "Chạy theo thứ tự thư mục. Sau thư mục 01 cần điền OTP_D, OTP_E (mã OTP in ở console back-end).",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },

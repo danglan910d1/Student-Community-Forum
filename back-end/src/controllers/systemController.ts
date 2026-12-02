@@ -1,11 +1,10 @@
 /**
  * CONTROLLER: systemController
- * Trách nhiệm: Healthcheck, thống kê Dashboard cho Admin, upload ảnh độc lập.
+ * Trách nhiệm: Healthcheck, thống kê Dashboard cho Admin.
  */
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { asyncHandler } from "../utils/asyncHandler";
-import { AppError } from "../utils/appError";
 import redisClient from "../services/common/redis";
 import User from "../models/User";
 import Post from "../models/Post";
@@ -51,9 +50,3 @@ export const getDashboardStats = asyncHandler(
     });
   },
 );
-
-/** POST /api/upload - Tải 1 ảnh (field "image") lên Cloudinary, trả về URL */
-export const uploadImage = (req: Request, res: Response) => {
-  if (!req.file) throw new AppError(400, "Thiếu file ảnh (field 'image').");
-  res.status(201).json({ url: req.file.path });
-};

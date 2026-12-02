@@ -132,8 +132,7 @@ export const updatePassword = asyncHandler(
     req: AuthenticatedRequest<{}, {}, UpdatePasswordBody>,
     res: Response,
   ) => {
-    const { newPassword } = req.body;
-    const oldPassword = req.body.oldPassword ?? req.body.currentPassword;
+    const { oldPassword, newPassword } = req.body;
     const requestId = req.headers["x-request-id"] as string;
     if (!oldPassword?.trim() || !newPassword?.trim())
       throw new AppError(400, "Both passwords are required.");
