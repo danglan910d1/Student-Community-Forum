@@ -1,3 +1,4 @@
+import { API_URL } from "@/constants/commom";
 import { useAuthStore } from "@/stores/useAuthStore";
 import axios, {
   AxiosResponse,
@@ -6,7 +7,7 @@ import axios, {
 } from "axios";
 
 export const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  baseURL: API_URL,
   headers: {
     "Content-Type": "application/json",
   },
@@ -15,7 +16,6 @@ export const api = axios.create({
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = useAuthStore.getState().token;
-    console.log("Token current state:", token);
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -31,22 +31,7 @@ api.interceptors.request.use(
 );
 
 api.interceptors.response.use(
-  (response: AxiosResponse) => {
-    if (response.data) {
-      const stringified = JSON.stringify(response.data);
-      if (stringified.includes("localhost:3000")) {
-        // Sửa lỗi port 3000 sang 5000 cho toàn bộ dữ liệu trả về từ API
-        response.data = JSON.parse(
-          stringified.replace(
-            /http:\/\/localhost:3000/g,
-            "http://localhost:5000",
-          ),
-        );
-      }
-    }
-    console.log("Dữ liệu sau khi Interceptor xử lý:", response.data);
-    return response;
-  },
+  (response: AxiosResponse) => response,
   (error: AxiosError) => {
     if (error.response?.status === 401) {
       useAuthStore.getState().logout();

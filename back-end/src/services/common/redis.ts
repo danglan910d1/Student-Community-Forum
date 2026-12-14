@@ -4,6 +4,8 @@ import * as redis from "redis";
 // Đảm bảo cấu hình kết nối được lấy từ biến môi trường (ví dụ: REDIS_URL)
 const redisClient = redis.createClient({
   url: process.env.REDIS_URL || "redis://localhost:6379",
+  // Mất kết nối thì báo lỗi ngay, nếu xếp hàng chờ thì request sẽ bị treo
+  disableOfflineQueue: true,
 });
 
 redisClient.on("error", (err) => console.error("Redis Client Error", err));
@@ -16,8 +18,29 @@ async function connectRedis() {
   }
 }
 
+const startRedis = () =>
+  connectRedis().catch((err) => console.error("Redis connect failed:", err));
+
 // Khởi tạo và kết nối khi ứng dụng bắt đầu
-connectRedis();
+startRedis();
+
+// Timeout của node-redis không áp dụng cho lệnh đã gửi. Nếu Redis treo mà kết nối
+// chưa đứt, phải tự ngắt để các lệnh đang chờ báo lỗi, rồi kết nối lại.
+const PING_INTERVAL_MS = 2000;
+const PING_TIMEOUT_MS = 1000;
+
+setInterval(() => {
+  if (!redisClient.isReady) return;
+  const timer = setTimeout(() => {
+    console.error("Redis is not responding, reconnecting...");
+    redisClient.destroy();
+    startRedis();
+  }, PING_TIMEOUT_MS);
+  redisClient
+    .ping()
+    .catch(() => {}) // Lỗi kết nối đã được sự kiện "error" ghi log
+    .finally(() => clearTimeout(timer));
+}, PING_INTERVAL_MS).unref();
 
 /**
  * Lấy dữ liệu từ cache theo key
@@ -46,6 +69,11 @@ export async function setCache(
   expirationInSeconds: number = 3600,
 ): Promise<void> {
   try {
+    // Redis không nhận TTL <= 0, nên TTL = 0 nghĩa là xóa cache
+    if (expirationInSeconds <= 0) {
+      await redisClient.del(key);
+      return;
+    }
     const data = JSON.stringify(value);
     await redisClient.setEx(key, expirationInSeconds, data);
   } catch (e) {
@@ -87,11 +115,15 @@ export async function invalidateCache(pattern: string): Promise<void> {
 export async function incrementPostView(postId: string): Promise<void> {
   // Sử dụng INCR để tăng giá trị, TTL để tự động xóa key sau 1 ngày (ví dụ)
   const key = `views:${postId}`;
-  const result = await redisClient.incr(key);
+  try {
+    const result = await redisClient.incr(key);
 
-  // Đặt TTL chỉ khi view là 1 (key mới) để tránh reset bộ đếm
-  if (result === 1) {
-    await redisClient.expire(key, 86400); // 24 giờ
+    // Đặt TTL chỉ khi view là 1 (key mới) để tránh reset bộ đếm
+    if (result === 1) {
+      await redisClient.expire(key, 86400); // 24 giờ
+    }
+  } catch (e) {
+    console.error(`Error incrementing view for post ${postId}:`, e);
   }
 }
 
@@ -152,15 +184,21 @@ export async function checkRateLimit(
 ): Promise<boolean> {
   const key = uniqueKey;
 
-  // INCR: Tăng bộ đếm và trả về giá trị mới
-  const currentCount = await redisClient.incr(key);
+  try {
+    // INCR: Tăng bộ đếm và trả về giá trị mới
+    const currentCount = await redisClient.incr(key);
 
-  // Đặt TTL (Thời gian sống) cho key chỉ khi nó là 1 (key mới)
-  if (currentCount === 1) {
-    await redisClient.expire(key, windowInSeconds);
+    // Đặt TTL (Thời gian sống) cho key chỉ khi nó là 1 (key mới)
+    if (currentCount === 1) {
+      await redisClient.expire(key, windowInSeconds);
+    }
+
+    return currentCount <= limit;
+  } catch (e) {
+    // shortcut: mất Redis thì tạm bỏ giới hạn truy cập, dùng bộ đếm trong RAM nếu cần chặn cả lúc này
+    console.error(`Error checking rate limit for key ${key}:`, e);
+    return true;
   }
-
-  return currentCount <= limit;
 }
 
 /**
@@ -194,25 +232,29 @@ export async function handleLoginFailure(
   const key = `fail:email:${email.toLowerCase()}`;
   const lockoutKey = `lockout:email:${email.toLowerCase()}`;
 
-  // Tăng bộ đếm thất bại
-  const currentFailures = await redisClient.incr(key);
+  try {
+    // Tăng bộ đếm thất bại
+    const currentFailures = await redisClient.incr(key);
 
-  // Đặt TTL (30 phút) cho bộ đếm thất bại chỉ khi nó là 1
-  if (currentFailures === 1) {
-    await redisClient.expire(key, EMAIL_LOCKOUT_SECONDS);
-  }
+    // Đặt TTL (30 phút) cho bộ đếm thất bại chỉ khi nó là 1
+    if (currentFailures === 1) {
+      await redisClient.expire(key, EMAIL_LOCKOUT_SECONDS);
+    }
 
-  // Khóa tài khoản nếu vượt quá giới hạn
-  if (currentFailures >= EMAIL_FAIL_LIMIT) {
-    // Thiết lập khóa tài khoản tạm thời
-    await redisClient.set(lockoutKey, "true", {
-      EX: EMAIL_LOCKOUT_SECONDS, // Chuyển EX và TTL vào đối tượng Options
-    }); // Xóa bộ đếm thất bại để tránh lỗi
-    await redisClient.del(key);
+    // Khóa tài khoản nếu vượt quá giới hạn
+    if (currentFailures >= EMAIL_FAIL_LIMIT) {
+      // Thiết lập khóa tài khoản tạm thời
+      await redisClient.set(lockoutKey, "true", {
+        EX: EMAIL_LOCKOUT_SECONDS, // Chuyển EX và TTL vào đối tượng Options
+      }); // Xóa bộ đếm thất bại để tránh lỗi
+      await redisClient.del(key);
 
-    // GIẢI PHÓNG GIỚI HẠN IP CHUNG (BẮT BUỘC đặt trong if)
-    await clearRateLimitsByIdentifier(userIp, "rate:auth");
-    await clearRateLimitsByIdentifier(userIp, "rate:general");
+      // GIẢI PHÓNG GIỚI HẠN IP CHUNG (BẮT BUỘC đặt trong if)
+      await clearRateLimitsByIdentifier(userIp, "rate:auth");
+      await clearRateLimitsByIdentifier(userIp, "rate:general");
+    }
+  } catch (e) {
+    console.error("Error recording login failure:", e);
   }
 }
 
@@ -230,7 +272,14 @@ export async function clearLoginFailure(email: string): Promise<void> {
 
   // await redisClient.del(key); // Quan trọng: Xóa bộ đếm (Ví dụ: giá trị 4)
   // await redisClient.del(lockoutKey); // Xóa trạng thái khóa (phòng trường hợp người dùng nhớ mật khẩu trước khi hết hạn)
-  await Promise.all([redisClient.del(failureKey), redisClient.del(lockoutKey)]);
+  try {
+    await Promise.all([
+      redisClient.del(failureKey),
+      redisClient.del(lockoutKey),
+    ]);
+  } catch (e) {
+    console.error("Error clearing login failures:", e);
+  }
 }
 
 /**
@@ -240,8 +289,13 @@ export async function clearLoginFailure(email: string): Promise<void> {
  */
 export async function isAccountLockedOut(email: string): Promise<boolean> {
   const lockoutKey = `lockout:email:${email.toLowerCase()}`;
-  const isLocked = await redisClient.get(lockoutKey);
-  return isLocked === "true";
+  try {
+    const isLocked = await redisClient.get(lockoutKey);
+    return isLocked === "true";
+  } catch (e) {
+    console.error("Error checking account lockout:", e);
+    return false;
+  }
 }
 
 // ----------------------------------------------------------------------
@@ -365,11 +419,17 @@ export async function saveIdempotencyResult(
 
   // Chỉ SET nếu key đã TỒN TẠI (XX), và cập nhật TTL.
   // Điều này chỉ nên được gọi sau khi request đã hoàn thành xử lý lần đầu tiên.
-  const result = await redisClient.set(key, resultData, {
-    XX: true,
-    EX: expirationInSeconds,
-  });
-  return result === "OK";
+  try {
+    const result = await redisClient.set(key, resultData, {
+      XX: true,
+      EX: expirationInSeconds,
+    });
+    return result === "OK";
+  } catch (e) {
+    // Dữ liệu đã ghi vào DB, báo lỗi ở đây sẽ khiến client gửi lại và tạo trùng
+    console.error("Error saving idempotency result:", e);
+    return false;
+  }
 }
 
 export async function getIdempotencyKey(

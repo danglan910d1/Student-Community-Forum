@@ -1,7 +1,11 @@
 import jwt from "jsonwebtoken";
 
-// Lấy secret key từ biến môi trường
-const JWT_SECRET = process.env.JWT_SECRET || "secret";
+// Dừng ngay khi khởi động nếu thiếu: dùng khóa mặc định thì ai cũng giả mạo được token
+const secret = process.env.JWT_SECRET;
+if (!secret) {
+  throw new Error("FATAL: JWT_SECRET is not defined in environment variables.");
+}
+export const JWT_SECRET: string = secret;
 const TOKEN_EXPIRES = "30d"; // Token hết hạn sau 30 ngày
 
 /**

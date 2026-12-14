@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
+const bcrypt = require("bcrypt");
 require("dotenv").config({ path: __dirname + "/.env" });
 
 const MONGO_URI = process.env.MONGO_URI;

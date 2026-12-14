@@ -1,119 +1,145 @@
-# HƯỚNG DẪN TRIỂN KHAI VÀ CHẠY DỰ ÁN BẰNG DOCKER COMPOSE
+# HƯỚNG DẪN CHẠY DỰ ÁN STUDENT COMMUNITY FORUM
 
-Tài liệu này hướng dẫn chi tiết cách đóng gói, chia sẻ và khởi chạy toàn bộ hệ sinh thái **Student Community Forum** gồm 3 services:
-1. **Redis 7 (Alpine):** Bộ nhớ đệm, Rate Limiting, OTP, Token Revocation (Cổng `6379`).
-2. **Backend (Node.js + Express + TypeScript):** RESTful API trung tâm kết nối MongoDB Atlas & Redis (Cổng `5000`).
-3. **Frontend (Next.js 16 + React 19 / Vite + React):** Giao diện người dùng và quản trị (Cổng `3000`).
-
----
-
-## I. CÁCH ĐÓNG GÓI VÀ GỬI CHO NGƯỜI KHÁC
-
-### 1. Nếu đẩy lên GitHub / Git Repository (Khuyến nghị):
-* Đã cấu hình `.gitignore` và `.dockerignore` đầy đủ.
-* **Lưu ý bảo mật tối quan trọng:** File `.env` chứa mật khẩu bí mật đã được loại trừ tự động khỏi Git. Bạn chỉ cần commit các file:
-  - `back-end/Dockerfile`, `back-end/.dockerignore`
-  - `front-end/Dockerfile`, `front-end/.dockerignore`
-  - `docker-compose.yml`
-  - `.env.example`
-  - `README_DOCKER.md`
-* Người nhận chỉ cần `git clone` về máy.
-
-### 2. Nếu nén thành file `.zip` để gửi trực tiếp (Email / Zalo / Drive):
-* **Trước khi nén:** Hãy **XÓA (hoặc bỏ chọn)** các thư mục sau để file nén nhẹ (chỉ khoảng vài MB thay vì hàng GB):
-  - `back-end/node_modules/` và `back-end/dist/`
-  - `front-end/node_modules/` và `front-end/.next/`
-* *Lý do:* Docker sẽ tự động cài đặt `node_modules` nguyên bản và biên dịch độc lập bên trong container khi build.
-
----
-
-## II. HƯỚNG DẪN 3 BƯỚC KHỞI CHẠY (DÀNH CHO NGƯỜI NHẬN)
-
-### Yêu cầu trước khi chạy:
-* Máy tính đã cài đặt và đang mở **Docker Desktop** (hỗ trợ Windows, macOS hoặc Linux).
-
-### Bước 1: Mở Terminal tại thư mục `Student-Community-Forum`
-```bash
-cd Student-Community-Forum
-```
-
-### Bước 2: Tạo file cấu hình môi trường `.env`
-Nhân bản từ file `.env.example`:
-* **Trên Windows (Command Prompt / PowerShell):**
-  ```powershell
-  copy .env.example .env
-  ```
-* **Trên macOS / Linux / Git Bash:**
-  ```bash
-  cp .env.example .env
-  ```
-*(Nếu cần, mở file `.env` vừa tạo để thay đổi tài khoản Admin hoặc chuỗi kết nối MongoDB Atlas của riêng bạn).*
-
-### Bước 3: Khởi chạy toàn bộ hệ thống bằng 1 lệnh duy nhất
-```bash
-docker compose up -d --build
-```
-> **Giải thích lệnh:**
-> - `-d` (Detached mode): Chạy ngầm các container, giải phóng cửa sổ terminal.
-> - `--build`: Tự động tải base image, cài đặt thư viện và build mã nguồn của cả Backend lẫn Frontend.
-
----
-
-## III. TRUY CẬP HỆ THỐNG VÀ KIỂM TRA
-
-Sau khi khởi chạy thành công, bạn mở trình duyệt hoặc Postman truy cập các địa chỉ sau:
-
-| Dịch vụ | Địa chỉ truy cập | Ghi chú |
+| Service | Vai trò | Địa chỉ |
 | :--- | :--- | :--- |
-| **Frontend Web** | [http://localhost:3000](http://localhost:3000) | Giao diện Next.js / React Diễn đàn sinh viên |
-| **Backend API** | [http://localhost:5000](http://localhost:5000) | RESTful API Hub phục vụ Web và Mobile |
-| **Redis Cache** | `localhost:6379` | Quản lý bộ đệm và xác thực OTP |
+| `frontend` | Next.js 16 + React 19 | [http://localhost:3000](http://localhost:3000) |
+| `backend` | Express 5 + TypeScript, mọi API nằm dưới `/api` | [http://localhost:5000/api](http://localhost:5000/api) |
+| `redis` | Cache, giới hạn truy cập, OTP, lượt xem | `localhost:6379` (chỉ trên máy này) |
+| `mongo` | MongoDB replica set, **chỉ dùng cho dev** | `localhost:27017` (chỉ trên máy này) |
+
+Địa chỉ gốc `http://localhost:5000` trả về 404 là bình thường. Để kiểm tra backend, mở [http://localhost:5000/api/topics](http://localhost:5000/api/topics).
 
 ---
 
-## IV. CÁC LỆNH VẬN HÀNH TIỆN ÍCH
+## I. CHUẨN BỊ
 
-### 1. Xem logs thời gian thực của toàn bộ hệ thống:
-```bash
-docker compose logs -f
-```
-*(Hoặc chỉ xem logs Backend: `docker compose logs -f backend`)*
+1. Cài và mở **Docker Desktop** (Docker Compose 2.20 trở lên). Nếu chạy local, cài thêm **Node.js 20 trở lên**.
+2. Tạo file `.env` ở thư mục gốc:
+   ```powershell
+   copy .env.example .env
+   ```
+   Trên macOS / Linux / Git Bash: `cp .env.example .env`
+3. Tạo khóa JWT rồi dán vào `JWT_SECRET` trong `.env`. **Mỗi môi trường dùng một khóa riêng.**
+   ```powershell
+   docker run --rm node:20-alpine node -p "crypto.randomBytes(48).toString('hex')"
+   ```
 
-### 2. Kiểm tra trạng thái các container đang chạy:
-```bash
-docker compose ps
-```
+Thiếu `MONGO_URI` hoặc `JWT_SECRET` thì Docker Compose dừng ngay và báo tên biến còn thiếu. Thiếu `CLOUDINARY_*` thì hệ thống vẫn chạy nhưng không tải được ảnh đại diện.
 
-### 3. Dừng hệ thống (tạm dừng):
-```bash
-docker compose stop
-```
-
-### 4. Tắt và dọn dẹp toàn bộ container:
-```bash
-docker compose down
-```
-*(Nếu muốn xóa sạch cả dữ liệu cache Redis để test lại từ đầu: `docker compose down -v`)*
+> **Không commit hoặc gửi file `.env` cho người khác.** Khi nén dự án để gửi, bỏ `.env`, `back-end/.env`, `front-end/.env.local`, `node_modules/`, `back-end/dist/` và `front-end/.next/`.
 
 ---
 
-## V. CHUYỂN ĐỔI GIỮA DEVELOPMENT VÀ PRODUCTION
+## II. CHẠY BẰNG DOCKER
 
-Trong file `.env`:
-* **Để chạy chế độ Development (Hot reload):**
-  ```env
-  BUILD_TARGET=development
-  NODE_ENV=development
-  ```
-  *(Backend chạy `npm run dev`, Frontend chạy `next dev`)*
-* **Để chạy chế độ Production (Tối ưu tốc độ, bảo mật cao):**
-  ```env
-  BUILD_TARGET=production
-  NODE_ENV=production
-  ```
-  *(Backend chạy `node dist/index.js`, Frontend chạy `next start`)*
-
-Sau khi sửa file `.env`, chỉ cần chạy lại:
-```bash
+```powershell
 docker compose up -d --build
 ```
+
+Lần chạy đầu, `mongo` tự khởi tạo replica set `rs0`. Backend chỉ khởi động khi MongoDB đã sẵn sàng. Chức năng duyệt bài cần replica set vì có dùng transaction.
+
+**Docker không có hot reload**, kể cả ở chế độ development. Sửa code xong, chạy lại lệnh trên. Nếu cần hot reload cho frontend, xem mục III.
+
+### Tạo tài khoản admin
+Hệ thống **không tự tạo admin**. Điền `ADMIN_EMAIL` và `ADMIN_PASSWORD` vào `.env`, chạy lại `docker compose up -d`, rồi chạy:
+```powershell
+docker compose exec backend npx ts-node seed.ts
+```
+- Lệnh này chỉ thêm admin nếu email chưa tồn tại, không xóa dữ liệu. **Hãy kiểm tra `MONGO_URI` trước khi chạy.**
+- Lệnh chỉ chạy được khi `BUILD_TARGET=development`, và có in mật khẩu admin ra terminal.
+- Tài khoản thường thì đăng ký trên giao diện. Sau khi có admin, tạo chủ đề và thẻ trong trang quản trị.
+
+---
+
+## III. CHẠY LOCAL
+
+MongoDB và Redis vẫn chạy bằng Docker, nên vẫn cần file `.env` ở mục I.
+
+1. Nếu trước đó đã chạy bằng Docker, dừng hai service này để giải phóng cổng:
+   ```powershell
+   docker compose stop backend frontend
+   ```
+2. Chạy MongoDB và Redis:
+   ```powershell
+   docker compose up -d --wait mongo redis
+   ```
+3. Tạo `back-end/.env`. Khi chạy local, backend **không đọc** file `.env` ở thư mục gốc.
+   ```env
+   MONGO_URI=mongodb://localhost:27017/forum_dev?directConnection=true
+   JWT_SECRET=<dùng cùng khóa với .env ở thư mục gốc>
+   CLOUDINARY_NAME=
+   CLOUDINARY_KEY=
+   CLOUDINARY_SECRET=
+   ```
+   Phải có `directConnection=true`, vì tên máy `mongo` chỉ dùng được bên trong Docker. Không cần `REDIS_URL`, mặc định là `redis://localhost:6379`.
+4. Cài thư viện (chỉ cần cho lần đầu hoặc khi thư viện thay đổi):
+   ```powershell
+   npm --prefix back-end ci
+   ```
+   ```powershell
+   npm --prefix front-end ci
+   ```
+5. Chạy backend và frontend ở hai terminal:
+   ```powershell
+   npm --prefix back-end run dev
+   ```
+   ```powershell
+   npm --prefix front-end run dev
+   ```
+
+Frontend tự cập nhật khi sửa code. Backend thì phải dừng và chạy lại. Frontend mặc định gọi `http://localhost:5000/api`; muốn đổi, tạo `front-end/.env.local` và đặt `NEXT_PUBLIC_API_URL`.
+
+Chạy kiểm thử backend (dùng Redis giả lập, không kết nối database):
+```powershell
+npm --prefix back-end test
+```
+
+---
+
+## IV. DÙNG MONGODB ATLAS
+
+Trong `.env`:
+1. Xóa dòng `COMPOSE_PROFILES=dev` để không chạy MongoDB trong Docker. Nếu `mongo` đang chạy, tắt bằng `docker compose --profile dev stop mongo`.
+2. Đặt `MONGO_URI` theo mẫu `mongodb+srv://<user>:<password>@<cluster>/<database>`.
+
+> **Lưu ý:** nếu `MONGO_URI` không có tên database, dữ liệu được lưu trong database `test`. Đổi tên database sẽ mở một database khác, nên dữ liệu cũ trông như bị mất dù vẫn còn. Hãy kiểm tra trên Atlas trước khi đổi. Nên dùng database và tài khoản riêng cho môi trường dev.
+
+---
+
+## V. CHUYỂN SANG PRODUCTION
+
+1. Trong `.env`, đổi **cả hai** biến:
+   ```env
+   BUILD_TARGET=production
+   NODE_ENV=production
+   ```
+2. Dùng database có xác thực (như mục IV). **Không dùng service `mongo`**, vì service này không có mật khẩu.
+3. Đặt `NEXT_PUBLIC_API_URL` thành địa chỉ API mà trình duyệt truy cập được, có `/api` ở cuối. Giá trị này được gắn vào frontend **lúc build**.
+4. Chạy lại `docker compose up -d --build`.
+
+---
+
+## VI. LỆNH THƯỜNG DÙNG
+
+| Việc cần làm | Lệnh |
+| :--- | :--- |
+| Xem trạng thái | `docker compose ps` |
+| Xem log | `docker compose logs -f` hoặc `docker compose logs -f backend` |
+| Tạm dừng | `docker compose stop` |
+| Xóa container, **giữ dữ liệu** | `docker compose down` |
+| Xóa container **và toàn bộ dữ liệu MongoDB, Redis trong Docker** | `docker compose down -v` |
+
+> **Không chạy các script sau trên database có dữ liệu cần giữ:** `back-end/reset_db.js` (`npm run reset-db`), `back-end/topic.js`, `back-end/tag.js` và `back-end/src/playground/playground.mongodb.js`. Chúng **xóa dữ liệu mà không hỏi lại**.
+
+---
+
+## VII. XỬ LÝ LỖI
+
+| Hiện tượng | Cách xử lý |
+| :--- | :--- |
+| `required variable ... is missing a value` | Điền biến được báo thiếu vào `.env` ở thư mục gốc. |
+| `FATAL: JWT_SECRET is not defined` khi chạy local | Thêm `JWT_SECRET` vào `back-end/.env`. |
+| Frontend báo lỗi 404 khi gọi API | `NEXT_PUBLIC_API_URL` phải có `/api` ở cuối. Sửa xong, chạy lại với `--build`. |
+| Cổng 3000, 5000, 6379 hoặc 27017 đã được dùng | Dừng chương trình hoặc container đang dùng cổng đó. |
+| `Transaction numbers are only allowed on a replica set` | `MONGO_URI` đang trỏ tới MongoDB không phải replica set. |
+| Mất kết nối Redis | API vẫn chạy nhưng **tạm thời không giới hạn truy cập và không khóa tài khoản khi nhập sai mật khẩu nhiều lần**. Đăng xuất qua API và OTP sẽ báo lỗi. Backend tự kết nối lại khi Redis hoạt động trở lại. |
