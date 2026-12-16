@@ -149,7 +149,9 @@ const avatarStorage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
     folder: "avatars",
-    upload_preset: "ml_default",
+    ...(process.env.CLOUDINARY_UPLOAD_PRESET && {
+      upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
+    }),
     allowed_formats: ["jpg", "png", "jpeg", "webp"],
     transformation: [{ width: 500, height: 500, crop: "limit" }],
   } as any,

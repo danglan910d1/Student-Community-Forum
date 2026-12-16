@@ -47,15 +47,16 @@ export const useAuthStore = create<AuthState>()(
         set({ user, token, isAuthenticated: true });
         // Đồng bộ token vào cookie để Server Component có thể đọc được (Middleware/SEO)
         if (typeof window !== "undefined") {
-          document.cookie = `auth-token=${token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+          const isHttps = window.location.protocol === "https:";
+          document.cookie = `auth-token=${token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax${isHttps ? "; Secure" : ""}`;
         }
       },
 
       logout: () => {
         set({ user: null, token: null, isAuthenticated: false });
         if (typeof window !== "undefined") {
-          document.cookie =
-            "auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
+          const isHttps = window.location.protocol === "https:";
+          document.cookie = `auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite=Lax${isHttps ? "; Secure" : ""}`;
         }
       },
 

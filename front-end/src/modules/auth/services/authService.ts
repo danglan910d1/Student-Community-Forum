@@ -15,4 +15,11 @@ export const authService = {
     const response = await api.post<AuthResponse>("/auth/login", payload);
     return response.data;
   },
+  logout: async (token?: string): Promise<void> => {
+    await api.post(
+      "/auth/logout",
+      undefined,
+      token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+    );
+  },
 };

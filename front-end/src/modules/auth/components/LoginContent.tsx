@@ -21,6 +21,7 @@ import AuthSkeleton from "@/modules/auth/components/AuthSkeleton";
 import { AuthContentProps } from "@/modules/auth/types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import { authResponseHandle } from "@/modules/auth/utils/authResponseHandle";
 
 export function LoginContent({ isPending, serverError }: AuthContentProps) {
@@ -72,12 +73,17 @@ export function LoginContent({ isPending, serverError }: AuthContentProps) {
           <FormItem>
             <div className="flex items-center justify-between">
               <FormLabel>{LOGIN.PASSWORD_LABEL}</FormLabel>
-              <a
-                href="#"
-                className="ml-auto text-sm underline-offset-2 hover:underline hover:text-primary"
+              <button
+                type="button"
+                onClick={() =>
+                  toast.info(
+                    "Tính năng khôi phục mật khẩu qua email đang được phát triển. Vui lòng liên hệ quản trị viên để được hỗ trợ.",
+                  )
+                }
+                className="ml-auto text-sm underline-offset-2 hover:underline hover:text-primary cursor-pointer"
               >
                 {LOGIN.FORGOT_PASSWORD}
-              </a>
+              </button>
             </div>
             <FormControl>
               <Input type="password" disabled={isPending} {...field} />

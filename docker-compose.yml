@@ -79,6 +79,7 @@ services:
       - CLOUDINARY_NAME=${CLOUDINARY_NAME}
       - CLOUDINARY_KEY=${CLOUDINARY_KEY}
       - CLOUDINARY_SECRET=${CLOUDINARY_SECRET}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
     depends_on:
       redis:
         condition: service_healthy

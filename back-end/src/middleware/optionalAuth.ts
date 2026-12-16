@@ -45,14 +45,12 @@ export const optionalAuthImpl = async (
     // 2. Thử xác thực token
     const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
 
-    // 3. Kiểm tra danh sách thu hồi trong Redis (Nếu có jti)
-    if (decoded.jti) {
-      const isRevoked = await isTokenRevoked(decoded.jti);
-      if (isRevoked) {
-        // Nếu token bị thu hồi, ta coi như không có token (hoặc báo lỗi tùy bạn,
-        // nhưng thường optional sẽ coi như guest để không chặn người dùng)
-        return next();
-      }
+    // 3. Kiểm tra danh sách thu hồi trong Redis
+    const tokenKey = decoded.jti || token;
+    const isRevoked = await isTokenRevoked(tokenKey);
+    if (isRevoked) {
+      // Nếu token bị thu hồi, coi như khách (Guest)
+      return next();
     }
 
     // 4. Gán thông tin vào request nếu mọi thứ OK

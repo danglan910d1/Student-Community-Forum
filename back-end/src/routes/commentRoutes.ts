@@ -22,8 +22,8 @@ router.get("/", generalLimiter, commentCtrl.getComments);
 // POST /api/comments - Tạo mới hoặc Trả lời bình luận
 router.post(
   "/",
-  sensitiveLimiter,
   authMiddleware,
+  sensitiveLimiter,
   preventDuplicateRequest,
   commentCtrl.createComment
 );
@@ -31,8 +31,8 @@ router.post(
 // PUT /api/comments/:commentId - Cập nhật nội dung bình luận
 router.put(
   "/:commentId",
-  sensitiveLimiter,
   authMiddleware,
+  sensitiveLimiter,
   preventDuplicateRequest,
   commentCtrl.updateComment
 );
@@ -40,8 +40,8 @@ router.put(
 // DELETE /api/comments/:commentId - Xóa bình luận (Soft Delete)
 router.delete(
   "/:commentId",
-  sensitiveLimiter,
   authMiddleware,
+  sensitiveLimiter,
   commentCtrl.deleteComment
 );
 

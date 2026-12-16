@@ -47,14 +47,12 @@ export const authMiddlewareImpl = async (
     const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
 
     // KIỂM TRA DANH SÁCH THU HỒI TRONG REDIS
-    if (decoded.jti) {
-      // isTokenRevoked là hàm bất đồng bộ, có thể ném lỗi
-      const isRevoked = await isTokenRevoked(decoded.jti);
+    const tokenKey = decoded.jti || token;
+    const isRevoked = await isTokenRevoked(tokenKey);
 
-      if (isRevoked) {
-        // Token bị thu hồi: Dừng ngay lập tức
-        return res.status(401).json({ error: "Token has been revoked" });
-      }
+    if (isRevoked) {
+      // Token bị thu hồi: Dừng ngay lập tức
+      return res.status(401).json({ error: "Token has been revoked" });
     }
 
     // 3. Gán ID người dùng đã xác thực vào request object

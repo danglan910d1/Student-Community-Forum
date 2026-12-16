@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 import User from "../../models/User";
 import {
   BCRYPT_SALT_ROUNDS,
@@ -93,9 +94,15 @@ export const logoutService = async (token: string) => {
     throw new AppError(400, "No token provided.");
   }
 
-  // Lưu token vào danh sách bị thu hồi trong Redis
-  // JWT_EXPIRATION_SECONDS nên khớp với thời gian sống của JWT
-  await addRevokedToken(token, JWT_EXPIRATION_SECONDS);
+  const decoded = jwt.decode(token) as { jti?: string; exp?: number } | null;
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const ttl = decoded?.exp
+    ? Math.max(1, decoded.exp - nowSeconds)
+    : JWT_EXPIRATION_SECONDS;
+  const revocationKey = decoded?.jti || token;
+
+  // Lưu jti (hoặc token cũ nếu chưa có jti) vào danh sách bị thu hồi trong Redis với TTL còn lại của JWT
+  await addRevokedToken(revocationKey, ttl);
 
   return true;
 };

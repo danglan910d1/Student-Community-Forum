@@ -10,6 +10,8 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { useRouter } from "next/navigation";
+import { authService } from "@/modules/auth/services/authService";
+import { useAuthStore } from "@/stores/useAuthStore";
 
 interface UserMenuContentProps {
   userId?: string;
@@ -19,6 +21,12 @@ interface UserMenuContentProps {
 export const UserMenuContent = ({ userId, logout }: UserMenuContentProps) => {
   const router = useRouter();
   const handleLogout = () => {
+    // Thu hồi JWT trên server trước khi xóa state local
+    const token = useAuthStore.getState().token;
+    if (token) {
+      authService.logout(token).catch(() => {});
+    }
+
     // 1. Chuyển hướng ngay lập tức (Để user thấy UI thay đổi ngay)
     router.push("/");
 

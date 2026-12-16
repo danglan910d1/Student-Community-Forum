@@ -3,6 +3,7 @@
 import { LogOut, User, Settings } from "lucide-react";
 import { CardLayout } from "@/components/layout/CardLayout";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { authService } from "@/modules/auth/services/authService";
 import Link from "next/link";
 import {
   DropdownMenu,
@@ -59,7 +60,13 @@ export const UserInfo = () => {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="text-red-600 focus:text-red-600 cursor-pointer"
-              onClick={() => logout()}
+              onClick={() => {
+                const token = useAuthStore.getState().token;
+                if (token) {
+                  authService.logout(token).catch(() => {});
+                }
+                logout();
+              }}
             >
               <LogOut className="mr-2 h-4 w-4" />
               <span>Đăng xuất</span>

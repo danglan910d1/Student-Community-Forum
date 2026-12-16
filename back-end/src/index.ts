@@ -2,6 +2,7 @@ import "dotenv/config";
 
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import { initializeConfig } from "./config";
 import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRouters";
@@ -17,9 +18,33 @@ import { initSyncStatsJob } from "./core/scheduler";
 // Khởi tạo ứng dụng Express
 const app = express();
 
+// Tin tưởng 1 lớp reverse proxy (Railway/Render/Cloudflare/Nginx) để req.ip là IP thật của client
+app.set("trust proxy", 1);
+
 // --- 1. MIDDLEWARE TOÀN CỤC ---
 app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }),
+);
+
+const allowedOrigins = (process.env.CORS_ORIGIN || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(
   cors({
+    origin:
+      allowedOrigins.length === 0 || allowedOrigins.includes("*")
+        ? true
+        : (origin, callback) => {
+            if (!origin || allowedOrigins.includes(origin)) {
+              callback(null, true);
+            } else {
+              callback(new Error("Not allowed by CORS"));
+            }
+          },
     exposedHeaders: ["x-request-id"], // Cực kỳ quan trọng để FE đọc được ID
   }),
 );
@@ -27,6 +52,10 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // --- 2. ĐỊNH TUYẾN (ROUTING) ---
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
 // Áp dụng Rate Limiter cho các route nhạy cảm (Auth)
 app.use("/api/auth", authRoutes); // Áp dụng Rate Limiter
 app.use("/api/users", userRoutes);
