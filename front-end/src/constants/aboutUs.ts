@@ -64,4 +64,14 @@ export const TEAM_MEMBERS = [
     tags: ["System Modeling", "Business Logic", "Quality Assurance"],
     stats: "Architecture & QA Design",
   },
+  {
+    name: "Đặng Hoàng Anh Trung",
+    role: "Quality Assurance & AI Engineer",
+    avatar: "T",
+    gradient: "from-emerald-600 to-teal-500",
+    description:
+      "Đảm nhiệm kiểm thử chất lượng toàn diện (QA), xây dựng kịch bản kiểm thử hồi quy và tự động hóa kiểm tra API, Redis cũng như hạ tầng triển khai Docker. Nghiên cứu, tích hợp các giải pháp trí tuệ nhân tạo (AI) hỗ trợ kiểm duyệt nội dung, gợi ý thẻ thông minh và nâng cao trải nghiệm người dùng.",
+    tags: ["Quality Assurance", "AI Engineering", "Test Automation"],
+    stats: "QA & AI Integration",
+  },
 ];

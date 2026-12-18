@@ -13,10 +13,25 @@ interface AuthLayoutProps extends React.ComponentProps<"div"> {
 export function AuthLayout({
   className,
   children,
-  imageSrc = "/images/placeholder.svg",
+  imageSrc,
   ...props
 }: AuthLayoutProps) {
   const pathname = usePathname();
+  const isRegisterPage = pathname?.includes("/register");
+  const isLoginPage = pathname?.includes("/login");
+  const resolvedImageSrc =
+    imageSrc ||
+    (isRegisterPage
+      ? "/images/dangky.jpg"
+      : isLoginPage
+        ? "/images/dangnhap.jpg"
+        : "/images/placeholder.svg");
+  const imageAlt = isRegisterPage
+    ? "Hình ảnh trang đăng ký"
+    : isLoginPage
+      ? "Hình ảnh trang đăng nhập"
+      : "Auth Background";
+
   return (
     <CenteredContainer>
       <Card
@@ -37,9 +52,9 @@ export function AuthLayout({
           {/* Cột phải: Hình ảnh có thể thay đổi */}
           <div className="bg-muted relative hidden md:block">
             <img
-              src={imageSrc}
-              alt="Auth Background"
-              className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
+              src={resolvedImageSrc}
+              alt={imageAlt}
+              className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.8]"
             />
           </div>
         </CardContent>

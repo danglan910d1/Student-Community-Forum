@@ -34,6 +34,13 @@ export function MainFooter() {
       role: "Business Analyst, System Architect & QA Tester",
       isLeader: false,
     },
+    {
+      name: "Đặng Hoàng Anh Trung",
+      mssv: "24004226",
+      profileId: "6af029d885c61ed90993e367",
+      role: "Quality Assurance & AI Engineer",
+      isLeader: false,
+    },
   ];
 
   return (
